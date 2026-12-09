@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   validateAll,
   validateUsername,
@@ -27,12 +27,25 @@ export default function LoginForm() {
   });
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [showPwd, setShowPwd] = useState(false);
   const [remember, setRemember] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
   const [success, setSuccess] = useState(false);
+  /** 记住我：勾选后持久化用户名到 localStorage（只存用户名，不存密码，符合 §8 安全约束） */
+  const [remember, setRemember] = useState(false);
 
   // 模拟一个固定验证码（实际应由后端生成 + 图片）
   const expectedCaptcha = 'A8B3';
+  /** localStorage key —— 存储记住的用户名 */
+  const REMEMBER_KEY = 'login.remembered.username';
+
+  // 组件挂载时：如果有记住的用户名，自动填入
+  useEffect(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem(REMEMBER_KEY) : null;
+    if (saved) {
+      setForm(prev => ({ ...prev, username: saved }));
+      setRemember(true);
+    }
+  }, []);
 
   const errors: LoginFormErrors = useMemo(() => {
     if (submitted) return validateAll(form, expectedCaptcha);
@@ -68,6 +81,12 @@ export default function LoginForm() {
     });
     if (hasNoErrors(errors)) {
       setSuccess(true);
+      // 记住我：勾选则存用户名，取消勾选则清除（§8 安全约束：只存用户名，不存密码）
+      if (remember) {
+        localStorage.setItem(REMEMBER_KEY, form.username);
+      } else {
+        localStorage.removeItem(REMEMBER_KEY);
+      }
     } else {
       setSuccess(false);
     }
@@ -131,6 +150,19 @@ export default function LoginForm() {
                 {showPwd ? '隐藏' : '显示'}
               </button>
             </div>
+           </Field>
+          {/* 记住我：只持久化用户名，不存密码（§8 安全约束） */}
+          <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={e => setRemember(e.target.checked)}
+              className="w-4 h-4 accent-sky-600 rounded"
+            />
+            记住我的用户名（不保存密码）
+          </label>
+          <button
+            type="submit"
           </Field>
 
           {/* 确认密码 */}
