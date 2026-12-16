@@ -28,10 +28,11 @@ export default function LoginForm() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [remember, setRemember] = useState(false);
+    /** 重置：一键清空表单 + 清除 localStorage */
+  const [resetTick, setResetTick] = useState(0);
   const [showPwd, setShowPwd] = useState(false);
   const [success, setSuccess] = useState(false);
   /** 记住我：勾选后持久化用户名到 localStorage（只存用户名，不存密码，符合 §8 安全约束） */
-  const [remember, setRemember] = useState(false);
 
   // 模拟一个固定验证码（实际应由后端生成 + 图片）
   const expectedCaptcha = 'A8B3';
@@ -91,7 +92,16 @@ export default function LoginForm() {
       setSuccess(false);
     }
   };
-
+  // 重置表单：清空所有字段 + 清除记住的用户名（§1 开发前必做：一键清空方便重新输入）
+  const resetForm = () => {
+    setForm({ username: '', password: '', confirmPassword: '', phone: '', captcha: '' });
+    setErrors({});
+    setTouched({});
+    setSubmitted(false);
+    setRemember(false);
+    setSuccess(false);
+    localStorage.removeItem(REMEMBER_KEY);
+  };
   return (
     <div className="min-h-screen bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 flex items-center justify-center p-6">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
@@ -230,7 +240,14 @@ export default function LoginForm() {
           >
             登 录
           </button>
-
+          {/* 重置按钮：一键清空所有字段 + 清除 localStorage（方便演示/重新输入） */}
+          <button
+            type="button"
+            onClick={resetForm}
+            className="w-full py-3 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 transition-colors mt-2"
+          >
+            🔄 重置表单
+          </button>
           <p className="text-center text-xs text-slate-400 pt-2">
             校验通过前无法提交；提交后显示全部错误
           </p>
