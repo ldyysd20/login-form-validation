@@ -28,12 +28,13 @@ export default function LoginForm() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const [remember, setRemember] = useState(false);
+    /** 登录 Loading：防止重复提交（§7 适老化：防误触） */
+  const [loading, setLoading] = useState(false);
     /** 重置：一键清空表单 + 清除 localStorage */
   const [resetTick, setResetTick] = useState(0);
   const [showPwd, setShowPwd] = useState(false);
   const [success, setSuccess] = useState(false);
   /** 记住我：勾选后持久化用户名到 localStorage（只存用户名，不存密码，符合 §8 安全约束） */
-
   // 模拟一个固定验证码（实际应由后端生成 + 图片）
   const expectedCaptcha = 'A8B3';
   /** localStorage key —— 存储记住的用户名 */
@@ -81,6 +82,7 @@ export default function LoginForm() {
       phone: true, captcha: true,
     });
     if (hasNoErrors(errors)) {
+      setLoading(true); // 进入 Loading 状态，禁用按钮
       setSuccess(true);
       // 记住我：勾选则存用户名，取消勾选则清除（§8 安全约束：只存用户名，不存密码）
       if (remember) {
@@ -88,6 +90,8 @@ export default function LoginForm() {
       } else {
         localStorage.removeItem(REMEMBER_KEY);
       }
+      // 模拟后端请求延迟 1.5 秒后恢复（实际由 API 返回触发）
+      setTimeout(() => setLoading(false), 1500);
     } else {
       setSuccess(false);
     }
@@ -233,12 +237,12 @@ export default function LoginForm() {
               </div>
             </div>
           </Field>
-
           <button
             type="submit"
-            className="w-full py-3 bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-semibold rounded-lg hover:opacity-90 active:scale-[0.99] transition shadow-md mt-6"
+            disabled={loading}
+            className="w-full py-3 bg-gradient-to-r from-sky-600 to-indigo-600 text-white font-semibold rounded-lg hover:opacity-90 active:scale-[0.99] transition shadow-md mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            登 录
+            {loading ? '⏳ 登录中...' : '登 录'}
           </button>
           {/* 重置按钮：一键清空所有字段 + 清除 localStorage（方便演示/重新输入） */}
           <button
